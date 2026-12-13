@@ -6,6 +6,7 @@ using System.Text;
 using Firebreak;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Pasted.Extensions;
@@ -353,11 +354,25 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
         // Letting the compiler parse the declaration is cheaper, and more
         // accurate, than keeping a table of reserved words: a dash, a leading
         // digit or a keyword all produce a parse error here.
-        var diagnostics = CSharpSyntaxTree
-            .ParseText($"internal static class {value} {{ }}")
-            .GetDiagnostics();
+        var tree = CSharpSyntaxTree.ParseText($"internal static class {value} {{ }}");
+        if (
+            tree.GetDiagnostics().Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+        )
+        {
+            return false;
+        }
 
-        return !diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        // a parse that comes back as anything other than one bare name is not a
+        // name. Item<T> parses, but as a generic class, and it cannot be a field
+        var declaration = tree.GetRoot()
+            .DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .ToList();
+
+        return declaration.Count == 1
+            && string.Equals(declaration[0].Identifier.Text, value, StringComparison.Ordinal)
+            && declaration[0].TypeParameterList is null
+            && declaration[0].Members.Count == 0;
     }
 
     private static TextSpan FirstLineSpan(SourceText text)

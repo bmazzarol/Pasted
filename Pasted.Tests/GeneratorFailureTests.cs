@@ -199,6 +199,25 @@ public sealed class GeneratorFailureTests
         Assert.Empty(generated);
     }
 
+    [Fact(DisplayName = "A name that is more than a single identifier is reported")]
+    public void NameThatParsesAsMoreThanAnIdentifierIsReported()
+    {
+        var (diagnostics, generated) = Run([
+            new TestFile("Templates/Greet.txt", "hello", [("embed", "true"), ("name", "Item<T>")]),
+        ]);
+
+        Assert.DoesNotContain(diagnostics, diagnostic => Is("AD0001", diagnostic));
+
+        var diagnostic = diagnostics.FirstOrDefault(d => Is("PASTED002", d));
+        Assert.NotNull(diagnostic);
+        Assert.Contains(
+            "Item<T>",
+            diagnostic.GetMessage(CultureInfo.InvariantCulture),
+            StringComparison.Ordinal
+        );
+        Assert.Empty(generated);
+    }
+
     [Fact(DisplayName = "Two files whose derived names collide are reported")]
     public void DerivedNameCollisionIsReported()
     {
