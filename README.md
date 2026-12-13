@@ -90,4 +90,4 @@ it, instead of crashing the generator.
 
 Files that do not collide keep generating, so one bad entry does not take the
 rest of the embedding with it. Each rule has an example in the
-[documentation](https://bmazzarol.github.io/Pasted/articles/rules/PASTED001.md).
+[documentation](https://bmazzarol.github.io/Pasted/articles/rules/PASTED001.html).

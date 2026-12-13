@@ -15,8 +15,10 @@ either side of the pair can be fixed. Files that do not collide are unaffected,
 so one duplicated name does not stop the rest of the embedding.
 
 The collision is checked across namespace and class name as well, so two files
-in different namespaces never collide. Nothing is generated for a colliding pair
-until the names are made distinct.
+in different namespaces never collide. Names are compared without regard to
+case, because Roslyn does not treat the name of a generated file as case
+sensitive. Nothing is generated for a colliding pair until the names are made
+distinct.
 
 ```editorconfig
 [Templates/One.txt]
@@ -27,7 +29,3 @@ name = page
 embed = true
 name = page       # PASTED003
 ```
-
-The collision is checked across namespace and class name as well, so two files
-in different namespaces never collide. Nothing is generated for a colliding
-pair until the names are made distinct.
