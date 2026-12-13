@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
+using Xunit;
 
 namespace Pasted.Tests;
 
@@ -50,6 +51,75 @@ public sealed class GeneratorFailureTests
         var generated = updated.SyntaxTrees.Select(tree => tree.ToString()).ToImmutableList();
 
         return (diagnostics, generated);
+    }
+
+    [Fact(
+        DisplayName = "Files whose generated names differ only in case are reported as a collision"
+    )]
+    public void HintNamesThatDifferOnlyInCaseCollide()
+    {
+        var (diagnostics, generated) = Run([
+            new TestFile("Templates/Report.txt", "one", [("embed", "true")]),
+            new TestFile("Templates/report.md", "two", [("embed", "true")]),
+        ]);
+
+        // Roslyn compares hint names without regard to case, so these two files
+        // would have crashed the generator if Pasted had not caught it
+        Assert.DoesNotContain(diagnostics, diagnostic => Is("AD0001", diagnostic));
+
+        var duplicates = diagnostics.Where(d => Is("PASTED003", d)).ToList();
+        Assert.Equal(2, duplicates.Count);
+
+        foreach (var diagnostic in duplicates)
+        {
+            Assert.NotEqual(Location.None, diagnostic.Location);
+        }
+
+        Assert.Empty(generated);
+    }
+
+    [Fact(DisplayName = "A stage that throws is reported in the file it was reading")]
+    public void UnexpectedStageFailureIsLocatedInTheFile()
+    {
+        ImmutableArray<TestFile> files =
+        [
+            new TestFile("Templates/Greet.txt", "hello", [("embed", "true")]),
+        ];
+        var additionalTexts = files
+            .Select(file =>
+                (AdditionalText)new TestAdditionalFile(file.Path, SourceText.From(file.Content))
+            )
+            .ToImmutableArray();
+
+        var compilation = CSharpCompilation.Create(
+            "name",
+            [],
+            [],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
+
+        var driver = CSharpGeneratorDriver
+            .Create(new EmbeddedFilesSourceGenerator())
+            .AddAdditionalTexts(additionalTexts)
+            .WithUpdatedAnalyzerConfigOptions(new ThrowingOptionsProvider());
+
+        driver.RunGeneratorsAndUpdateCompilation(
+            compilation,
+            out _,
+            out var diagnostics,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.DoesNotContain(diagnostics, diagnostic => Is("AD0001", diagnostic));
+
+        var failure = diagnostics.FirstOrDefault(diagnostic => Is("PASTED004", diagnostic));
+        Assert.NotNull(failure);
+        Assert.NotEqual(Location.None, failure.Location);
+        Assert.Contains(
+            "Templates/Greet.txt",
+            failure.GetMessage(CultureInfo.InvariantCulture),
+            StringComparison.Ordinal
+        );
     }
 
     private static bool Is(string id, Diagnostic diagnostic) =>
@@ -218,6 +288,18 @@ public sealed class GeneratorFailureTests
                     ? values
                     : ImmutableArray<(string, string)>.Empty
             );
+    }
+
+    private sealed class ThrowingOptionsProvider : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions =>
+            throw new InvalidOperationException("the options provider is broken");
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) =>
+            throw new InvalidOperationException("the options provider is broken");
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) =>
+            throw new InvalidOperationException("the options provider is broken");
     }
 
     private sealed class TestAnalyzerConfigOptions(

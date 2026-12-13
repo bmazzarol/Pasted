@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
@@ -88,15 +89,19 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
             {
                 spc.ReportDiagnostics(partition.Errors);
 
+                // a pass level registry, because Roslyn compares hint names
+                // without regard to case and a duplicate drops the whole output
+                var hintNames = new HintNameRegistry();
+
                 foreach (var model in DistinctModels(partition.Values, spc))
                 {
                     spc.AddSourceOrReport(
+                        hintNames,
                         HintName(model),
                         FirebreakPipeline.Capture(
                             () => Render(model),
-                            null,
-                            GeneratorFailure,
-                            ImmutableArray.Create(model.Path)
+                            exception =>
+                                FailureInFile(GeneratorFailure, model.Path, model.Text, exception)
                         )
                     );
                 }
@@ -110,10 +115,13 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
         CancellationToken token
     )
     {
+        // read the file outside the stage so a failure inside it still has a
+        // file to point at
+        var text = TextOf(file, token);
+
         return FirebreakPipeline.Capture(
             () =>
             {
-                var text = file.GetText(token) ?? SourceText.From(string.Empty);
                 var options = optionsProvider.GetOptions(file);
 
                 if (!options.TryGetValue(ConfigOptions.Embed, out var embedValue))
@@ -190,10 +198,39 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
                     true
                 );
             },
-            null,
-            GeneratorFailure,
-            ImmutableArray.Create(file.Path)
+            exception => FailureInFile(GeneratorFailure, file.Path, text, exception)
         );
+    }
+
+    // A stage that throws for a reason nobody predicted has no syntax node to
+    // blame, so the additional file it was reading gets the squiggle.
+    private static GenerationError FailureInFile(
+        DiagnosticDescriptor descriptor,
+        string path,
+        SourceText text,
+        Exception exception
+    ) =>
+        GenerationError.AtFile(
+            descriptor,
+            exception.Message,
+            path,
+            text,
+            FirstLineSpan(text),
+            ImmutableArray.Create(path, exception.Message)
+        );
+
+    private static SourceText TextOf(AdditionalText file, CancellationToken token)
+    {
+        try
+        {
+            return file.GetText(token) ?? SourceText.From(string.Empty);
+        }
+        catch (Exception)
+        {
+            // the text is only needed to put the diagnostic somewhere. A file
+            // that cannot be read still names itself in the failure
+            return SourceText.From(string.Empty);
+        }
     }
 
     private static LocatedFailureException IdentifierFailure(
@@ -233,7 +270,10 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
         var kept = new List<RenderModel>();
 
         foreach (
-            var group in embedded.GroupBy(static model => HintName(model), StringComparer.Ordinal)
+            var group in embedded.GroupBy(
+                static model => HintName(model),
+                StringComparer.OrdinalIgnoreCase
+            )
         )
         {
             var members = group.ToList();

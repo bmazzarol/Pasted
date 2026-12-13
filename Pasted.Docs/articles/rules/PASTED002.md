@@ -10,13 +10,13 @@ identifier, so Templates/2024-report.txt cannot be embedded. Check the name
 option.
 ```
 
-The field name is derived from the file name when `name` is not set, so the
-usual causes are file names rather than options:
+The field name is derived from the file name when `name` is not set. Dashes and
+dots in a file name become underscores, so `2024-report.txt` on its own is fine.
+What is not fine is a name that C# cannot compile:
 
 | Cause | Fix |
 | --- | --- |
 | the file name starts with a digit | set `name = report_2024` |
-| the file name has a dash or a dot | set `name`, or rename the file |
 | the name is a C# keyword, such as `class` | set `name` to something else |
 | `class_name` or `namespace` contains a dash | use underscores, or split the namespace with `.` |
 
