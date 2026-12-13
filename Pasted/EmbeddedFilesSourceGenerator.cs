@@ -9,7 +9,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-using Pasted.Extensions;
 
 namespace Pasted;
 
@@ -133,13 +132,7 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
                 if (!bool.TryParse(embedValue, out var embed))
                 {
                     throw new LocatedFailureException(
-                        InvalidEmbedOption.FailFile(
-                            $"The embed option for {file.Path} is '{embedValue}', which is not a boolean.",
-                            file.Path,
-                            text,
-                            FirstLineSpan(text),
-                            ImmutableArray.Create(file.Path, embedValue)
-                        )
+                        InvalidEmbedOption.FailLine(file, 0, file.Path, embedValue)
                     );
                 }
 
@@ -211,12 +204,12 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
         SourceText text,
         Exception exception
     ) =>
-        GenerationError.AtFile(
+        GenerationError.AtLine(
             descriptor,
             exception.Message,
             path,
             text,
-            FirstLineSpan(text),
+            0,
             ImmutableArray.Create(path, exception.Message)
         );
 
@@ -243,11 +236,12 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
     )
     {
         return new LocatedFailureException(
-            descriptor.FailFile(
+            GenerationError.AtLine(
+                descriptor,
                 $"{name} is not a valid C# identifier, so {file.Path} cannot be embedded. Check the {option} option.",
                 file.Path,
                 text,
-                FirstLineSpan(text),
+                0,
                 ImmutableArray.Create(name, file.Path, option)
             )
         );
@@ -291,12 +285,13 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
                 );
 
                 spc.ReportDiagnostic(
-                    DuplicateEmbeddedFile
-                        .FailFile(
+                    GenerationError
+                        .AtLine(
+                            DuplicateEmbeddedFile,
                             $"{model.Path} and {other.Path} both embed as {ConstantName(model)}. Set the name option so each file has its own constant.",
                             model.Path,
                             model.Text,
-                            FirstLineSpan(model.Text),
+                            0,
                             ImmutableArray.Create(model.Path, other.Path, ConstantName(model))
                         )
                         .ToDiagnostic()
@@ -373,21 +368,5 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
             && string.Equals(declaration[0].Identifier.Text, value, StringComparison.Ordinal)
             && declaration[0].TypeParameterList is null
             && declaration[0].Members.Count == 0;
-    }
-
-    private static TextSpan FirstLineSpan(SourceText text)
-    {
-        if (text.Length == 0)
-        {
-            return new TextSpan(0, 0);
-        }
-
-        var end = text.ToString().IndexOf('\n');
-        if (end < 0)
-        {
-            end = text.Length;
-        }
-
-        return new TextSpan(0, Math.Max(end, 1));
     }
 }
