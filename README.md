@@ -75,3 +75,19 @@ The namespace, class name, and constant field names can be configured in the
 | class_name | string  | EmbeddedFiles                           | Overrides the name of the generated static class that contains file constants.                    |
 | name       | string  | Derived from file name (sans extension) | Overrides the constant field name for the file; by default uses the file name without extension.  |
 | public     | boolean | false                                   | Controls visibility of generated class and its fields; `true` makes them public, else internal.   |
+
+## When something is wrong
+
+Pasted reports a problem in the file, or the `.editorconfig` section that caused
+it, instead of crashing the generator.
+
+| Rule | Severity | What it means |
+| --- | --- | --- |
+| PASTED001 | warning | `embed` is set to something that is not a boolean |
+| PASTED002 | error | the namespace, class or field name is not a valid C# identifier |
+| PASTED003 | error | two files embed to the same constant |
+| PASTED004 | error | the generator itself failed |
+
+Files that do not collide keep generating, so one bad entry does not take the
+rest of the embedding with it. Each rule has an example in the
+[documentation](https://bmazzarol.github.io/Pasted/articles/rules/PASTED001.md).
