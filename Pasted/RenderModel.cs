@@ -1,3 +1,6 @@
+using System;
+using Microsoft.CodeAnalysis.Text;
+
 namespace Pasted;
 
 internal sealed record RenderModel(
@@ -6,5 +9,7 @@ internal sealed record RenderModel(
     string ClassName,
     string FieldName,
     string Content,
-    string Visibility
+    string Visibility,
+    SourceText Text,
+    bool Embedded
 );

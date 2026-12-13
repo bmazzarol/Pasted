@@ -3,3 +3,5 @@ items:
     href: index.md
   - name: Getting Started
     href: getting-started.md
+  - name: Analyser Rules
+    href: articles/rules/

@@ -1,0 +1,9 @@
+items:
+  - name: (PASTED001) The embed Option Is Not a Boolean
+    href: PASTED001.md
+  - name: (PASTED002) The Generated Name Is Not a Valid Identifier
+    href: PASTED002.md
+  - name: (PASTED003) Two Files Embed to the Same Constant
+    href: PASTED003.md
+  - name: (PASTED004) Generator Failure
+    href: PASTED004.md
