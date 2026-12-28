@@ -284,17 +284,15 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
                     !string.Equals(candidate.Path, model.Path, StringComparison.Ordinal)
                 );
 
-                spc.ReportDiagnostic(
-                    GenerationError
-                        .AtLine(
-                            DuplicateEmbeddedFile,
-                            $"{model.Path} and {other.Path} both embed as {ConstantName(model)}. Set the name option so each file has its own constant.",
-                            model.Path,
-                            model.Text,
-                            0,
-                            ImmutableArray.Create(model.Path, other.Path, ConstantName(model))
-                        )
-                        .ToDiagnostic()
+                spc.ReportDiagnostics(
+                    GenerationError.AtLine(
+                        DuplicateEmbeddedFile,
+                        $"{model.Path} and {other.Path} both embed as {ConstantName(model)}. Set the name option so each file has its own constant.",
+                        model.Path,
+                        model.Text,
+                        0,
+                        ImmutableArray.Create(model.Path, other.Path, ConstantName(model))
+                    )
                 );
             }
         }
