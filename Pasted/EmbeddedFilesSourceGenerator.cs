@@ -32,30 +32,38 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
             )
             .PartitionResults();
 
-        context.RegisterSourceOutput(
-            renderModelProvider,
-            (spc, partition) =>
-            {
-                spc.ReportDiagnostics(partition.Errors);
+        context.RegisterSourceOutput(renderModelProvider, EmitPass);
+    }
 
-                // a pass level registry, because Roslyn compares hint names
-                // without regard to case and a duplicate drops the whole output
-                var hintNames = new HintNameRegistry();
+    /// <summary>
+    /// Emits every model built in this pass. The hint names are claimed per
+    /// pass, so two files that resolve to the same constant are reported
+    /// instead of crashing the generator.
+    /// </summary>
+    /// <param name="spc">The source production context for this pass.</param>
+    /// <param name="partition">The models that built, and the failures.</param>
+    private static void EmitPass(
+        SourceProductionContext spc,
+        PartitionedResult<RenderModel> partition
+    )
+    {
+        spc.ReportDiagnostics(partition.Errors);
 
-                foreach (var model in DistinctModels(partition.Values, spc))
-                {
-                    spc.AddSourceOrReport(
-                        hintNames,
-                        HintName(model),
-                        Result.Capture(
-                            () => Render(model),
-                            exception =>
-                                FailureInModel(Descriptors.GeneratorFailure, model, exception)
-                        )
-                    );
-                }
-            }
-        );
+        // a pass level registry, because Roslyn compares hint names
+        // without regard to case and a duplicate drops the whole output
+        var hintNames = new HintNameRegistry();
+
+        foreach (var model in DistinctModels(partition.Values, spc))
+        {
+            spc.AddSourceOrReport(
+                hintNames,
+                HintName(model),
+                Result.Capture(
+                    () => Render(model),
+                    exception => FailureInModel(Descriptors.GeneratorFailure, model, exception)
+                )
+            );
+        }
     }
 
     /// <summary>
