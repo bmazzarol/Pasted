@@ -1,10 +1,7 @@
-using System;
 using System.Collections.Immutable;
-using System.Linq;
 using System.Text;
 using Firebreak;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Pasted;
 
@@ -28,7 +25,7 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
             .AdditionalTextsProvider.Combine(context.AnalyzerConfigOptionsProvider)
             .Select(
                 static (context, token) =>
-                    RenderModelBuilder.Build(context.Item1, context.Item2, token)
+                    RenderModelBuilder.Build(context.Left, context.Right, token)
             )
             .PartitionResults();
 
@@ -53,13 +50,16 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
         // without regard to case and a duplicate drops the whole output
         var hintNames = new HintNameRegistry();
 
+        // one builder for the whole pass; Render clears it before writing
+        var builder = new StringBuilder();
+
         foreach (var model in DistinctModels(partition.Values, spc))
         {
             spc.AddSourceOrReport(
                 hintNames,
                 HintName(model),
                 Result.Capture(
-                    () => Render(model),
+                    () => Render(builder, model),
                     exception => FailureInModel(Descriptors.GeneratorFailure, model, exception)
                 )
             );
@@ -140,9 +140,12 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
 
     private static string HintName(RenderModel model) => $"{ConstantName(model)}.g.cs";
 
-    private static string Render(RenderModel model)
+    // One builder for the whole pass: Render clears it before writing, so the
+    // buffer is reused across models and a model that throws cannot leak its
+    // partial text into the next one.
+    private static string Render(StringBuilder builder, RenderModel model)
     {
-        var builder = new StringBuilder();
+        builder.Clear();
         builder.WriteTemplate(model);
         return builder.ToString();
     }

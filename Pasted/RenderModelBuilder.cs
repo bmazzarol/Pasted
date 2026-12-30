@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Immutable;
-using System.IO;
-using System.Linq;
-using System.Threading;
 using Firebreak;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -126,7 +121,7 @@ internal static class RenderModelBuilder
             text.ToString().Replace("\"", "\"\""),
             options.IsEnabled(ConfigOptions.Public) ? "public" : "internal",
             text,
-            true
+            Embedded: true
         );
     }
 
@@ -152,7 +147,7 @@ internal static class RenderModelBuilder
     }
 
     private static RenderModel NotEmbedded(AdditionalText file, SourceText text) =>
-        new RenderModel(
+        new(
             file.Path,
             DefaultNamespace,
             DefaultClassName,
@@ -160,23 +155,23 @@ internal static class RenderModelBuilder
             string.Empty,
             "internal",
             text,
-            false
+            Embedded: false
         );
 
     private static string DerivedFieldName(string path) =>
         Path.GetFileNameWithoutExtension(path).Replace('-', '_').Replace('.', '_');
 
-    private static bool ValidNamespace(string value)
+    private static bool ValidNamespace(string? value)
     {
         if (value is null || value.Length == 0)
         {
             return false;
         }
 
-        return value.Split('.').All(segment => ValidIdentifier(segment));
+        return value.Split('.').All(ValidIdentifier);
     }
 
-    private static bool ValidIdentifier(string value)
+    private static bool ValidIdentifier(string? value)
     {
         if (value is null || value.Length == 0)
         {

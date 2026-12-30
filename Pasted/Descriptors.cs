@@ -13,7 +13,7 @@ internal static class Descriptors
     /// <summary>
     /// An additional file sets <c>embed</c> to something that is not a boolean.
     /// </summary>
-    internal static readonly DiagnosticDescriptor InvalidEmbedOption = new DiagnosticDescriptor(
+    internal static readonly DiagnosticDescriptor InvalidEmbedOption = new(
         "PASTED001",
         "Embed option error",
         "The embed option for {0} is '{1}', which is not a boolean. The file was not embedded.",
@@ -26,7 +26,7 @@ internal static class Descriptors
     /// The namespace, class name or field name an additional file asks for is
     /// not something C# can compile.
     /// </summary>
-    internal static readonly DiagnosticDescriptor InvalidGeneratedName = new DiagnosticDescriptor(
+    internal static readonly DiagnosticDescriptor InvalidGeneratedName = new(
         "PASTED002",
         "Generated name error",
         "{0} is not a valid C# identifier, so {1} cannot be embedded. Check the {2} option.",
@@ -38,7 +38,7 @@ internal static class Descriptors
     /// <summary>
     /// Two additional files resolve to the same generated constant.
     /// </summary>
-    internal static readonly DiagnosticDescriptor DuplicateEmbeddedFile = new DiagnosticDescriptor(
+    internal static readonly DiagnosticDescriptor DuplicateEmbeddedFile = new(
         "PASTED003",
         "Duplicate embedded file",
         "{0} and {1} both embed as {2}. Set the name option so each file has its own constant.",
@@ -50,7 +50,7 @@ internal static class Descriptors
     /// <summary>
     /// A stage of the generator threw something it should not have.
     /// </summary>
-    internal static readonly DiagnosticDescriptor GeneratorFailure = new DiagnosticDescriptor(
+    internal static readonly DiagnosticDescriptor GeneratorFailure = new(
         "PASTED004",
         "Generator failure",
         "The Pasted generator failed for {0}: {1}",
