@@ -98,7 +98,7 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
                     spc.AddSourceOrReport(
                         hintNames,
                         HintName(model),
-                        FirebreakPipeline.Capture(
+                        Result.Capture(
                             () => Render(model),
                             exception =>
                                 FailureInFile(GeneratorFailure, model.Path, model.Text, exception)
@@ -119,7 +119,7 @@ public sealed class EmbeddedFilesSourceGenerator : IIncrementalGenerator
         // file to point at
         var text = TextOf(file, token);
 
-        return FirebreakPipeline.Capture(
+        return Result.Capture(
             () =>
             {
                 var options = optionsProvider.GetOptions(file);
